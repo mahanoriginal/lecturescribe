@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LectureScribe</string>
+    <string name="channel_transcription_name">Lecture Transcription</string>
+    <string name="channel_transcription_desc">Shows progress while extracting, uploading, transcribing, and summarizing lectures.</string>
+    <string name="action_cancel">Cancel</string>
+</resources>

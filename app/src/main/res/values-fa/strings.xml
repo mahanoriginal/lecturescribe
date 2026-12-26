@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LectureScribe</string>
+    <string name="channel_transcription_name">رونویسی و خلاصه‌سازی درس</string>
+    <string name="channel_transcription_desc">نمایش پیشرفت استخراج صدا، آپلود، رونویسی و خلاصه‌سازی فایل‌های درسی.</string>
+    <string name="action_cancel">لغو</string>
+</resources>
