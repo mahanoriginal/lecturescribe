@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -104,6 +105,7 @@ fun SessionDetailScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showExportSheet by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     var pendingSafFormat by remember { mutableStateOf<ExportFormat?>(null) }
 
     val safLauncher = rememberLauncherForActivityResult(
@@ -125,6 +127,23 @@ fun SessionDetailScreen(
             }
         }
         pendingSafFormat = null
+    }
+
+    if (showDeleteConfirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete this session?") },
+            text = { Text("Transcript, summary and flashcards will be permanently deleted.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    showDeleteConfirm = false
+                    viewModel.deleteSession { onBack() }
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+            }
+        )
     }
 
     val sessionData = state.data
@@ -172,6 +191,9 @@ fun SessionDetailScreen(
                         }
                         IconButton(onClick = { showExportSheet = true }) {
                             Icon(Icons.Default.Share, contentDescription = "Export")
+                        }
+                        IconButton(onClick = { showDeleteConfirm = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete session", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 },

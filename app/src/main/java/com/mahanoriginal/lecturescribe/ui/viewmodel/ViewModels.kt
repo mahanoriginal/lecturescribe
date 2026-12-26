@@ -341,6 +341,13 @@ class SessionDetailViewModel(
         TranscriptionForegroundService.cancel(context, sessionId)
     }
 
+    fun deleteSession(onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            container.sessionRepository.deleteSession(sessionId)
+            onDeleted()
+        }
+    }
+
     fun updateSessionDate(isoDate: String, useJalali: Boolean) {
         viewModelScope.launch {
             container.sessionRepository.updateSessionDate(sessionId, isoDate)
