@@ -71,8 +71,10 @@ class GeminiTranscribeClient(
         }
 
         val transcriptionConfig = buildJsonObject {
-            put("mode", "verbatim")
-            put("timestamp_granularities", buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive("word")) })
+            put("mode", buildJsonObject {
+                put("type", "verbatim")
+                put("timestamp_granularities", buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive("word")) })
+            })
             languageHint.codes?.let { codes ->
                 put("language_codes", buildJsonArray {
                     codes.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
@@ -213,6 +215,7 @@ class GeminiTranscribeClient(
     internal fun parseTranscriptionResponse(root: JsonObject): TranscriptionResult {
         val outputText = root["output_text"]?.jsonPrimitive?.contentOrNull
             ?: extractTextFromOutputs(root["outputs"]?.jsonArray)
+            ?: findTextRecursive(root)
             ?: ""
 
         // UTF-8 byte array for safe slicing of Persian/multi-byte characters!
@@ -245,6 +248,9 @@ class GeminiTranscribeClient(
         val finalTranscript = outputText.ifBlank {
             words.joinToString(" ") { it.text }
         }
+        if (finalTranscript.isBlank()) {
+            throw ApiHttpException(502, "Transcription returned empty text. Response keys: " + root.keys.joinToString(", "))
+        }
         return TranscriptionResult(transcript = finalTranscript, words = words)
     }
 
@@ -263,6 +269,28 @@ class GeminiTranscribeClient(
         return sb.toString().ifBlank { null }
     }
 
+    private fun findTextRecursive(element: kotlinx.serialization.json.JsonElement): String? {
+        when (element) {
+            is JsonObject -> {
+                element["output_text"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { return it }
+                // content objects: {"type":"text","text":"..."} or {"text": "..."}
+                val type = element["type"]?.jsonPrimitive?.contentOrNull
+                if (type == null || type == "text" || type == "output_text") {
+                    element["text"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { return it }
+                }
+                for ((_, v) in element) {
+                    findTextRecursive(v)?.let { return it }
+                }
+            }
+            is JsonArray -> {
+                val parts = element.mapNotNull { findTextRecursive(it) }
+                if (parts.isNotEmpty()) return parts.joinToString("\n")
+            }
+            else -> {}
+        }
+        return null
+    }
+
     private fun findWordAnnotationsArray(root: JsonObject): JsonArray? {
         root["word_info"]?.jsonArray?.let { return it }
         root["annotations"]?.jsonArray?.let { return it }
@@ -274,6 +302,26 @@ class GeminiTranscribeClient(
             obj["annotations"]?.jsonArray?.let { return it }
             obj["word_annotations"]?.jsonArray?.let { return it }
             obj["words"]?.jsonArray?.let { return it }
+        }
+        return findAnnotationsRecursive(root)
+    }
+
+    private fun findAnnotationsRecursive(element: kotlinx.serialization.json.JsonElement): JsonArray? {
+        when (element) {
+            is JsonObject -> {
+                for (key in listOf("word_info", "annotations", "word_annotations")) {
+                    element[key]?.jsonArray?.let { if (it.isNotEmpty()) return it }
+                }
+                for ((_, v) in element) {
+                    findAnnotationsRecursive(v)?.let { return it }
+                }
+            }
+            is JsonArray -> {
+                for (item in element) {
+                    findAnnotationsRecursive(item)?.let { return it }
+                }
+            }
+            else -> {}
         }
         return null
     }
