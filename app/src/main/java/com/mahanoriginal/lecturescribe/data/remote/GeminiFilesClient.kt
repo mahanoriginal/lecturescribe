@@ -29,7 +29,7 @@ class GeminiFilesClient(
     companion object {
         private const val UPLOAD_ENDPOINT = "https://generativelanguage.googleapis.com/upload/v1beta/files"
         private const val FILES_BASE = "https://generativelanguage.googleapis.com/v1beta"
-        private const val CHUNK_SIZE_BYTES = 4 * 1024 * 1024 // 4 MB chunks for smooth progress + resume
+        private const val CHUNK_SIZE_BYTES = 8 * 1024 * 1024 // 8 MB - API requires multiples of 8388608
         private const val MAX_CHUNK_RETRIES = 4
         private const val MAX_POLL_ATTEMPTS = 90 // ~4.5 minutes max wait for ACTIVE
     }
